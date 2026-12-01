@@ -1,0 +1,19 @@
+# Logs
+logs/
+*.log
+
+# Metadatos
+metadatos/
+.metadata/
+
+# Metastore y Spark Warehouse
+metastore_db/
+spark-warehouse/
+
+# Checkpoints locales
+checkpoints/
+checkpoint/
+
+# Caché
+.cache/
+__pycache__/
