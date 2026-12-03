@@ -36,3 +36,6 @@ FROM telemetria_raw
 WHERE temperatura_c IS NOT NULL
   AND retraso_min >= 0
 GROUP BY id_ruta, zona;
+
+-- 4. Consulta de comprobación sobre la tabla materializada
+SELECT * FROM resumen_rutas ORDER BY zona, id_ruta;

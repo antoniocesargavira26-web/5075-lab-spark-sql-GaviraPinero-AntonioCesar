@@ -8,7 +8,7 @@ services:
     hostname: namenode
     restart: unless-stopped
     ports:
-      - "50070:9870"   # Interfaz web NameNode (mapeada a 50070 para el lab)
+      - "9870:9870"   # Interfaz web NameNode
       - "9000:9000"    # Puerto RPC HDFS
     volumes:
       - hadoop_namenode:/hadoop/dfs/name
@@ -44,10 +44,10 @@ services:
     image: apache/kafka:latest
     container_name: kafka
     hostname: kafka
-    user: "0:0"        # Evita AccessDeniedException de appuser sobre el volumen en Docker Desktop
+    user: "0:0"        # Evita AccessDeniedException sobre el volumen en Docker Desktop
     restart: unless-stopped
     ports:
-      - "9092:9092"    # Acceso desde Windows / host local
+      - "9092:9092"    # Acceso desde host local
     volumes:
       - kafka_data:/tmp/kraft-combined-logs
     environment:
@@ -82,6 +82,7 @@ services:
     ports:
       - "8080:8080"    # Interfaz web Spark Master
       - "7077:7077"    # Puerto de envío de trabajos (spark-submit)
+      - "4040:4040"    # Spark Web UI de la aplicación activa (Fase 3)
     volumes:
       - ./lab-data:/lab-data
     environment:
@@ -110,40 +111,6 @@ services:
     networks:
       - bigdata-net
 
-  # ----------------------------------------------------------------------------
-  # 4. CAPA DWH (PostgreSQL) + PANEL WEB (Adminer) para Power BI
-  # ----------------------------------------------------------------------------
-  postgres-dwh:
-    image: postgres:16-alpine
-    container_name: postgres-dwh
-    hostname: postgres-dwh
-    restart: unless-stopped
-    ports:
-      - "5433:5432"    # Expuesto en 5433 para conectar desde Power BI Desktop
-    environment:
-      POSTGRES_DB: dwh
-      POSTGRES_USER: dwh
-      POSTGRES_PASSWORD: dwh
-    volumes:
-      - postgres_dwh_data:/var/lib/postgresql/data
-      - ./dwh/init:/docker-entrypoint-initdb.d
-    networks:
-      - bigdata-net
-
-  adminer:
-    image: adminer:latest
-    container_name: adminer
-    hostname: adminer
-    restart: unless-stopped
-    depends_on:
-      - postgres-dwh
-    ports:
-      - "8082:8080"    # Panel web Adminer
-    environment:
-      ADMINER_DEFAULT_SERVER: postgres-dwh
-    networks:
-      - bigdata-net
-
 # ------------------------------------------------------------------------------
 # VOLÚMENES PERSISTENTES Y RED INTERNA
 # ------------------------------------------------------------------------------
@@ -151,7 +118,6 @@ volumes:
   hadoop_namenode:
   hadoop_datanode:
   kafka_data:
-  postgres_dwh_data:
 
 networks:
   bigdata-net:
