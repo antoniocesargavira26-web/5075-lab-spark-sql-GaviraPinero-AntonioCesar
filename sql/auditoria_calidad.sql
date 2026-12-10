@@ -1,4 +1,4 @@
--- 1. Registrar vista temporal sobre el CSV en HDFS
+-- Registrar vista temporal sobre el CSV en HDFS
 CREATE OR REPLACE TEMPORARY VIEW telemetria_raw
 USING csv
 OPTIONS (
@@ -6,3 +6,37 @@ OPTIONS (
   header 'true',
   inferSchema 'true'
 );
+
+-- Guardar en Parquet los registros rechazados y los motivos de su rechazo
+INSERT OVERWRITE DIRECTORY 'hdfs://namenode:9000/datos/cuarentena/batch_rechazados/'
+USING parquet
+SELECT 
+    *,
+    CASE 
+        WHEN temperatura_c IS NULL AND retraso_min < 0 THEN 'MULTIPLE'
+        WHEN temperatura_c IS NULL THEN 'TEMP_NULA'
+        WHEN retraso_min < 0 THEN 'RETRASO_NEGATIVO'
+    END AS motivo_rechazo
+FROM telemetria_raw
+WHERE temperatura_c IS NULL OR retraso_min < 0;
+
+-- Contar los registros con el mismo criterio usado para la cuarentena.
+WITH calidad AS (
+    SELECT
+        COUNT(*) AS total_registros,
+        COUNT(CASE
+            WHEN temperatura_c IS NULL OR retraso_min < 0 THEN 1
+        END) AS registros_en_cuarentena
+    FROM telemetria_raw
+)
+SELECT
+    total_registros,
+    total_registros - registros_en_cuarentena AS registros_validos,
+    registros_en_cuarentena,
+    ROUND(
+        100.0 * (total_registros - registros_en_cuarentena)
+        / NULLIF(total_registros, 0),
+        2
+    ) AS porcentaje_integridad
+FROM calidad;
+
